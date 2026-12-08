@@ -12,6 +12,8 @@ https://oracle.julien-gourdon.fr/mcp
 
 Le manifeste décrit l’adresse de connexion, le transport et les outils disponibles. [Consulter le manifeste JSON](https://oracle.julien-gourdon.fr/.well-known/mcp.json)
 
+Sur la page de l’Atlas, un navigateur compatible WebMCP peut aussi appeler ces outils. La page effectue ses requêtes sur sa propre origine, à l’adresse `https://julien-gourdon.fr/atlas-geo/api/mcp`. Cette route HTTPS exacte est servie par le même Worker. [Guide de connexion dans l’Atlas](https://julien-gourdon.fr/atlas-geo#mcp)
+
 ## Interroger l’Atlas
 
 | Outil | Exemple d’arguments | Résultat |
@@ -42,7 +44,7 @@ npm run dev
 
 La commande `build` simule le déploiement. Une fois le serveur local démarré, connecter le client à `http://localhost:8787/mcp`. Le catalogue reste fourni par le site public.
 
-Pour héberger une copie, choisir son propre nom de Worker et son propre domaine dans `wrangler.jsonc`. Dans `src/index.ts`, adapter `publicHost` et les origines de navigateur autorisées dans `origins`. Une fois connecté à son compte Cloudflare avec Wrangler, lancer `npm run deploy`.
+Pour héberger une copie, choisir son propre nom de Worker et configurer son domaine MCP dans `wrangler.jsonc`. Pour proposer le pont WebMCP sur un site, adapter aussi la route HTTPS exacte du pont et le nom de sa zone Cloudflare. Dans `src/index.ts`, donner à `publicHost` le domaine du serveur MCP et à `siteHost` celui du site qui appelle le pont. Une fois connecté à son compte Cloudflare avec Wrangler, lancer `npm run deploy`.
 
 ## Licence
 

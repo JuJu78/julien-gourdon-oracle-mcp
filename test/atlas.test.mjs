@@ -23,8 +23,8 @@ const data = {
     { source: "e1", target: "e2", relation: "peut être exprimé en", type: "usage", status: "editorial" }
   ]
 };
-async function rpc(method, params, extraHeaders = {}) {
-  const response = await worker.fetch(new Request(endpoint, {
+async function rpc(method, params, extraHeaders = {}, url = endpoint) {
+  const response = await worker.fetch(new Request(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...extraHeaders },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params })
@@ -94,7 +94,14 @@ test("découverte et appels MCP avec un catalogue indisponible puis rétabli", a
 
 test("manifeste public et origine navigateur", async () => {
   const manifest = await worker.fetch(new Request("https://oracle.julien-gourdon.fr/.well-known/mcp.json"));
-  assert.equal((await manifest.json()).endpoint, endpoint);
+  const discovery = await manifest.json();
+  assert.equal(discovery.endpoint, endpoint);
+  assert.equal(discovery.repository.url, "https://github.com/JuJu78/julien-gourdon-oracle-mcp");
+  const bridge = "https://julien-gourdon.fr/atlas-geo/api/mcp";
+  const listed = await rpc("tools/list", {}, { Origin: "https://julien-gourdon.fr" }, bridge);
+  assert.equal(listed.response.status, 200);
+  assert.deepEqual(listed.json.result.tools.map(tool => tool.name).sort(), [...discovery.tools].sort());
+  assert.equal((await worker.fetch(new Request("https://julien-gourdon.fr/atlas-geo/data.json"))).status, 403);
   const denied = await worker.fetch(new Request(endpoint, { method: "OPTIONS", headers: { Origin: "https://example.org" } }));
   assert.equal(denied.status, 403);
   const allowed = await worker.fetch(new Request(endpoint, { method: "OPTIONS", headers: { Origin: "https://julien-gourdon.fr" } }));

@@ -5,7 +5,7 @@ import type { Atlas } from "./atlas.ts";
 
 const name = "atlas-geo-mcp";
 const title = "Atlas du GEO de Julien Gourdon";
-const version = "1.0.1";
+const version = "1.0.2";
 const toolNames = { search: "search_geo_concepts", lookup: "lookup_geo_concept", relations: "get_geo_relations" };
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const slug = z.string().trim().min(1).max(128).describe("Slug renvoyé par la recherche, ou geo pour la fiche centrale.");
@@ -91,21 +91,28 @@ function createServer() {
 const handler = createMcpHandler(createServer, { maxRequestBodySize: 64 * 1024 });
 const localHosts = ["localhost", "127.0.0.1", "[::1]"];
 const publicHost = "oracle.julien-gourdon.fr";
-const origins = [publicHost, "julien-gourdon.fr", ...localHosts];
+const siteHost = "julien-gourdon.fr";
+const origins = [publicHost, siteHost, ...localHosts];
 
 export default {
   async fetch(request: Request) {
     const url = new URL(request.url);
-    if (![publicHost, ...localHosts].includes(url.hostname)) return new Response(null, { status: 403 });
+    const isAtlasBridge = url.hostname === siteHost && url.pathname === "/atlas-geo/api/mcp";
+    if (!isAtlasBridge && ![publicHost, ...localHosts].includes(url.hostname)) return new Response(null, { status: 403 });
     if (url.pathname === "/" || url.pathname === "/.well-known/mcp.json") {
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
       const endpoint = (url.hostname === publicHost ? "https://" + publicHost : url.origin) + "/mcp";
-      const manifest = { name, title, version, endpoint, transport: "streamable-http", authentication: "none", website: ATLAS_URL, tools: Object.values(toolNames) };
+      const manifest = {
+        name, title, version, endpoint, transport: "streamable-http", authentication: "none",
+        website: ATLAS_URL, documentation: ATLAS_URL + "#mcp",
+        repository: { url: "https://github.com/JuJu78/julien-gourdon-oracle-mcp", source: "github" },
+        tools: Object.values(toolNames)
+      };
       return new Response(request.method === "HEAD" ? null : JSON.stringify(manifest), {
         headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" }
       });
     }
-    if (url.pathname !== "/mcp") return new Response(null, { status: 404 });
+    if (url.pathname !== "/mcp" && !isAtlasBridge) return new Response(null, { status: 404 });
     const rejected = originValidationResponse(request, origins);
     if (rejected) return rejected;
     const response = request.method === "OPTIONS" ? new Response(null, { status: 204 }) : await handler.fetch(request);

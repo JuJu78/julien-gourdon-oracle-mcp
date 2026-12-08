@@ -7,6 +7,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    { "pattern": "oracle.julien-gourdon.fr", "custom_domain": true }
+    { "pattern": "oracle.julien-gourdon.fr", "custom_domain": true },
+    { "pattern": "https://julien-gourdon.fr/atlas-geo/api/mcp", "zone_name": "julien-gourdon.fr" }
   ]
 }
